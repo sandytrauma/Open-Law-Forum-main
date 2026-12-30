@@ -1,0 +1,63 @@
+{
+  "name": "Open Law Forum — Indian Law & Constitution PWA",
+  "short_name": "OpenLaw",
+  "description": "Modern offline-ready portal for the Constitution of India, 858 Central Acts, IPC, CrPC, CPC, AI legal analysis, and civic law reference.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090D16",
+  "theme_color": "#0F2942",
+  "lang": "en-IN",
+  "categories": ["education", "reference", "books", "government"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Constitution of India",
+      "short_name": "Constitution",
+      "description": "Browse all 465 Constitutional Articles",
+      "url": "/constitution_articles",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Central Acts Explorer",
+      "short_name": "Central Acts",
+      "description": "Search 858 Indian Central Acts",
+      "url": "/Central_Acts",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Legal Doc Analyzer",
+      "short_name": "Analyzer",
+      "description": "Analyze legal clauses with AI",
+      "url": "/DocAnalyzer",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Saved Clauses",
+      "short_name": "Saved",
+      "description": "View bookmarked sections and articles",
+      "url": "/saved",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
