@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { CentralActIndexItem } from "@/constants/types";
 import { stripHtml } from "@/lib/bookmarks";
+import CommunityUpdatesPanel from "@/components/CommunityUpdatesPanel";
 
 interface ParagraphObj {
   text?: string;
@@ -197,7 +198,10 @@ export default function CentralActsPage() {
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Central Acts
         </button>
 
+    
+
         <div className="glass-card rounded-3xl p-6 sm:p-8 mb-6">
+          
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <span className="font-mono text-xs font-bold px-3 py-1 rounded-full bg-primary text-primary-foreground">
               Act ID: {selectedMeta.id}
@@ -206,6 +210,7 @@ export default function CentralActsPage() {
               <Calendar className="w-3 h-3" /> {selectedMeta.date}
             </span>
           </div>
+          
           <h1 className="font-serif text-2xl sm:text-4xl font-bold text-foreground leading-tight">
             {selectedMeta.title}
           </h1>
@@ -215,6 +220,11 @@ export default function CentralActsPage() {
             </p>
           )}
         </div>
+
+           <CommunityUpdatesPanel
+  targetType="central_act"
+  targetId={selectedMeta.file}
+/>
 
         {loadingAct ? (
           <div className="glass-card rounded-3xl p-14 flex flex-col items-center justify-center gap-3 text-muted-foreground">

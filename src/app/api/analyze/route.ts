@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { buildRateLimitHeaders, checkRateLimit } from "@/lib/rateLimit";
 
 interface RequestBody {
   documentText?: string;
@@ -16,28 +17,51 @@ interface GeminiResponse {
 }
 
 const SAFE_MODEL_REGEX = /^[a-zA-Z0-9._-]+$/;
+const DEFAULT_KEY_LIMIT = {
+  namespace: "analyze-default-key",
+  limit: 8,
+  windowMs: 10 * 60 * 1000,
+};
 
 export async function POST(req: Request) {
   try {
-    const body: RequestBody = await req.json();
-    const documentText = typeof body?.documentText === "string" ? body.documentText.trim() : "";
+    const userKey = req.headers.get("x-gemini-api-key")?.trim() || "";
+    const rlHeaders: Record<string, string> = {};
+
+    if (!userKey) {
+      const rl = checkRateLimit(req, DEFAULT_KEY_LIMIT);
+      Object.assign(rlHeaders, buildRateLimitHeaders(rl));
+      if (!rl.allowed) {
+        return NextResponse.json(
+          {
+            error: `Free site quota reached for now. Please wait ${rl.retryAfterSeconds}s or add your own Gemini API key above to continue.`,
+          },
+          { status: 429, headers: rlHeaders }
+        );
+      }
+    }
+
+    const body: RequestBody = await req.json().catch(() => ({}));
+    const documentText =
+      typeof body?.documentText === "string" ? body.documentText.trim() : "";
 
     if (!documentText) {
       return NextResponse.json(
         { error: "Please provide legal document text to analyze." },
-        { status: 400 }
+        { status: 400, headers: rlHeaders }
       );
     }
 
     if (documentText.length > 30000) {
       return NextResponse.json(
-        { error: "Document text is too long. Please keep it under 30,000 characters." },
-        { status: 400 }
+        {
+          error:
+            "Document text is too long. Please keep it under 30,000 characters.",
+        },
+        { status: 400, headers: rlHeaders }
       );
     }
 
-    // Prefer user-supplied BYOK header; fall back to optional server env key
-    const userKey = req.headers.get("x-gemini-api-key")?.trim() || "";
     const apiKey = userKey || process.env.GEMINI_API_KEY || "";
     if (!apiKey) {
       return NextResponse.json(
@@ -45,7 +69,7 @@ export async function POST(req: Request) {
           error:
             "Please enter your own Gemini API key above (free from Google AI Studio) to analyze documents.",
         },
-        { status: 401 }
+        { status: 401, headers: rlHeaders }
       );
     }
 
@@ -55,7 +79,10 @@ export async function POST(req: Request) {
       "gemini-2.5-flash-lite";
 
     if (!SAFE_MODEL_REGEX.test(requestedModel)) {
-      return NextResponse.json({ error: "Invalid Gemini model ID." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid Gemini model ID." },
+        { status: 400, headers: rlHeaders }
+      );
     }
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -90,10 +117,18 @@ Document:
 
       const data: GeminiResponse = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const msg = data?.error?.message || `Gemini API returned status ${response.status}.`;
+        const msg =
+          data?.error?.message ||
+          `Gemini API returned status ${response.status}.`;
         return NextResponse.json(
           { error: msg },
-          { status: response.status >= 400 && response.status < 600 ? response.status : 502 }
+          {
+            status:
+              response.status >= 400 && response.status < 600
+                ? response.status
+                : 502,
+            headers: rlHeaders,
+          }
         );
       }
 
@@ -106,18 +141,21 @@ Document:
       if (!analysis) {
         return NextResponse.json(
           { error: "Gemini returned an empty analysis. Please try again." },
-          { status: 502 }
+          { status: 502, headers: rlHeaders }
         );
       }
 
-      return NextResponse.json({ analysis });
+      return NextResponse.json({ analysis }, { headers: rlHeaders });
     } finally {
       clearTimeout(timeoutId);
     }
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
       return NextResponse.json(
-        { error: "Document analysis timed out. Please try with a shorter excerpt." },
+        {
+          error:
+            "Document analysis timed out. Please try with a shorter excerpt.",
+        },
         { status: 504 }
       );
     }

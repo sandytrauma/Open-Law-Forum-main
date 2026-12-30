@@ -24,6 +24,7 @@ import {
   stripHtml,
   toggleBookmark,
 } from "@/lib/bookmarks";
+import CommunityUpdatesPanel from "./CommunityUpdatesPanel";
 
 const useDebounce = (value: string, delay: number): string => {
   const [debounced, setDebounced] = useState(value);
@@ -191,8 +192,15 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 pb-24 md:pb-12">
+      
       <div className="glass-card rounded-2xl p-3 sm:p-4 mb-6 space-y-3">
+              <CommunityUpdatesPanel
+  targetType="section"
+  targetId={actCode} // e.g. "IPC", "CrPC", "CPC", "HMA", "IEA", "MVA", "NIA"
+/>
+  
         <div className="flex flex-col sm:flex-row gap-3">
+          
           <div className="relative flex-1 min-w-0">
             <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input

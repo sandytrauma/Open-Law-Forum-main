@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { buildRateLimitHeaders, checkRateLimit } from "@/lib/rateLimit";
 
 interface RequestBody {
   query?: string;
@@ -16,25 +17,48 @@ interface GeminiResponse {
 }
 
 const SAFE_MODEL_REGEX = /^[a-zA-Z0-9._-]+$/;
+const DEFAULT_KEY_LIMIT = {
+  namespace: "askai-default-key",
+  limit: 15,
+  windowMs: 10 * 60 * 1000,
+};
 
 export async function POST(req: Request) {
   try {
-    const body: RequestBody = await req.json();
+    const userKey = req.headers.get("x-gemini-api-key")?.trim() || "";
+    const rlHeaders: Record<string, string> = {};
+
+    // Only rate-limit traffic consuming the site's default Gemini key
+    if (!userKey) {
+      const rl = checkRateLimit(req, DEFAULT_KEY_LIMIT);
+      Object.assign(rlHeaders, buildRateLimitHeaders(rl));
+      if (!rl.allowed) {
+        return NextResponse.json(
+          {
+            error: `Free site quota reached for now. Please wait ${rl.retryAfterSeconds}s or add your own Gemini API key in AI Key & Model settings.`,
+          },
+          { status: 429, headers: rlHeaders }
+        );
+      }
+    }
+
+    const body: RequestBody = await req.json().catch(() => ({}));
     const query = typeof body?.query === "string" ? body.query.trim() : "";
 
     if (!query) {
-      return NextResponse.json({ error: "Query is required." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Query is required." },
+        { status: 400, headers: rlHeaders }
+      );
     }
 
     if (query.length > 4000) {
       return NextResponse.json(
         { error: "Query is too long. Please keep it under 4,000 characters." },
-        { status: 400 }
+        { status: 400, headers: rlHeaders }
       );
     }
 
-    // Prefer user-supplied BYOK header; fall back to optional server env key
-    const userKey = req.headers.get("x-gemini-api-key")?.trim() || "";
     const apiKey = userKey || process.env.GEMINI_API_KEY || "";
     if (!apiKey) {
       return NextResponse.json(
@@ -42,7 +66,7 @@ export async function POST(req: Request) {
           error:
             "Please add your own Gemini API key in AI Key & Model settings (free from Google AI Studio) to use LegalTai.",
         },
-        { status: 401 }
+        { status: 401, headers: rlHeaders }
       );
     }
 
@@ -52,7 +76,10 @@ export async function POST(req: Request) {
       "gemini-2.5-flash-lite";
 
     if (!SAFE_MODEL_REGEX.test(requestedModel)) {
-      return NextResponse.json({ error: "Invalid Gemini model ID." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid Gemini model ID." },
+        { status: 400, headers: rlHeaders }
+      );
     }
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -85,10 +112,18 @@ export async function POST(req: Request) {
 
       const data: GeminiResponse = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const msg = data?.error?.message || `Gemini API returned status ${response.status}.`;
+        const msg =
+          data?.error?.message ||
+          `Gemini API returned status ${response.status}.`;
         return NextResponse.json(
           { error: msg },
-          { status: response.status >= 400 && response.status < 600 ? response.status : 502 }
+          {
+            status:
+              response.status >= 400 && response.status < 600
+                ? response.status
+                : 502,
+            headers: rlHeaders,
+          }
         );
       }
 
@@ -100,12 +135,15 @@ export async function POST(req: Request) {
 
       if (!answer) {
         return NextResponse.json(
-          { error: "Gemini returned an empty response. Please try rephrasing your question." },
-          { status: 502 }
+          {
+            error:
+              "Gemini returned an empty response. Please try rephrasing your question.",
+          },
+          { status: 502, headers: rlHeaders }
         );
       }
 
-      return NextResponse.json({ answer });
+      return NextResponse.json({ answer }, { headers: rlHeaders });
     } finally {
       clearTimeout(timeoutId);
     }
