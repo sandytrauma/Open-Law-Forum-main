@@ -1,4 +1,7 @@
-const CACHE_NAME = "openlaw-pwa-v1";
+const CACHE_NAME = "openlaw-pwa-v2";
+const IS_LOCALHOST =
+  self.location.hostname === "localhost" || self.location.hostname === "127.0.0.1";
+
 const STATIC_ASSETS = [
   "/",
   "/constitution_articles",
@@ -17,13 +20,13 @@ const STATIC_ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS).catch(() => {
-        // Ignore individual asset pre-cache failures in dev
-      });
-    })
-  );
+  if (!IS_LOCALHOST) {
+    event.waitUntil(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.addAll(STATIC_ASSETS).catch(() => {})
+      )
+    );
+  }
   self.skipWaiting();
 });
 
@@ -31,9 +34,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
       )
     )
   );
@@ -42,19 +43,18 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
+  if (request.method !== "GET" || IS_LOCALHOST) return;
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache dynamic AI/API endpoints
   if (url.pathname.startsWith("/api/")) {
     event.respondWith(
       fetch(request).catch(
         () =>
           new Response(
             JSON.stringify({
-              error: "You appear to be offline. Connect to the internet to use live AI or forum features.",
+              error: "You appear to be offline. Connect to the internet for live AI or forum features.",
             }),
             { status: 503, headers: { "Content-Type": "application/json" } }
           )
@@ -63,7 +63,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for static JSON datasets, icons, and immutable assets
   if (
     url.pathname.startsWith("/data/") ||
     url.pathname.startsWith("/icons/") ||
@@ -85,7 +84,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first with cache fallback for HTML navigation & app pages
   event.respondWith(
     fetch(request)
       .then((response) => {

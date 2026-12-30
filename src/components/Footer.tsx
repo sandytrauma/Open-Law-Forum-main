@@ -81,7 +81,7 @@ const Footer: React.FC = () => {
         </div>
 
         <div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
-          <p>
+          <p suppressHydrationWarning>
             &copy; {new Date().getFullYear()} Open Law Forum by{" "}
             <a
               href="https://github.com/sandytrauma/Open-Law-Forum"

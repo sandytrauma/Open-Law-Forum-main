@@ -39,6 +39,17 @@ const ChatBar: React.FC = () => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading, isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const isMobile = window.matchMedia("(max-width: 639px)").matches;
+    if (!isMobile) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isOpen]);
+
   const sendQuery = async (textOverride?: string) => {
     const text = (textOverride ?? query).trim();
     if (!text || loading) return;
@@ -103,41 +114,54 @@ const ChatBar: React.FC = () => {
 
   return (
     <>
+      {isOpen && (
+        <div
+          className="sm:hidden fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm"
+          onClick={() => setIsOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       <button
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label={isOpen ? "Close LegalTai Assistant" : "Open LegalTai AI Assistant"}
-        className={`fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 h-13 px-4 rounded-full shadow-xl flex items-center gap-2 font-semibold text-sm transition-all duration-200 ${
+        className={`fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 h-12 px-4 rounded-full shadow-xl items-center gap-2 font-semibold text-sm transition-all duration-200 ${
           isOpen
-            ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900"
-            : "bg-primary text-primary-foreground hover:scale-105"
+            ? "hidden sm:flex bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900"
+            : "flex bg-primary text-primary-foreground hover:scale-105 active:scale-95"
         }`}
       >
         {isOpen ? (
           <>
             <X className="w-4 h-4" />
-            <span className="hidden sm:inline">Close</span>
+            <span>Close</span>
           </>
         ) : (
           <>
             <Sparkles className="w-4 h-4 text-amber-400 dark:text-slate-900" />
-            <span>LegalTai AI</span>
+            <span className="hidden sm:inline">LegalTai AI</span>
+            <span className="sm:hidden">Ask AI</span>
           </>
         )}
       </button>
 
       {isOpen && (
-        <div className="fixed bottom-36 md:bottom-22 right-4 left-4 sm:left-auto sm:w-[410px] h-[72vh] max-h-[620px] z-50 glass-card rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up border border-border">
-          <div className="px-4 py-3.5 border-b border-border bg-primary text-primary-foreground flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+        <div className="fixed inset-x-0 bottom-0 h-[88dvh] rounded-t-3xl sm:inset-auto sm:bottom-24 sm:right-6 sm:w-[400px] lg:w-[430px] sm:h-[620px] sm:max-h-[calc(100dvh-7.5rem)] sm:rounded-3xl z-50 glass-card shadow-2xl flex flex-col overflow-hidden animate-slide-up border border-border">
+          <div className="sm:hidden flex justify-center pt-2 bg-primary">
+            <span className="w-10 h-1 rounded-full bg-white/30" />
+          </div>
+
+          <div className="px-4 py-3 border-b border-border bg-primary text-primary-foreground flex items-center justify-between">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
                 <MessageSquareText className="w-4 h-4 text-amber-300" />
               </span>
-              <div>
-                <p className="text-sm font-bold leading-tight">LegalTai Assistant</p>
-                <p className="text-[11px] opacity-80">Indian Law Q&amp;A • BYOK Gemini</p>
+              <div className="min-w-0">
+                <p className="text-sm font-bold leading-tight truncate">LegalTai Assistant</p>
+                <p className="text-[11px] opacity-80 truncate">Indian Law Q&amp;A • Optional BYOK</p>
               </div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 shrink-0">
               {messages.length > 0 && (
                 <button
                   onClick={() => setMessages([])}
@@ -157,14 +181,13 @@ const ChatBar: React.FC = () => {
             </div>
           </div>
 
-          {/* Inline BYOK Settings */}
-          <div className="px-3 py-2 border-b border-border bg-card">
+          <div className="px-3 py-2 border-b border-border bg-card max-h-[36dvh] overflow-y-auto thin-scroll">
             <GeminiKeyPanel compact />
           </div>
 
-          <div className="flex-1 overflow-y-auto thin-scroll p-4 space-y-3 bg-background/60">
+          <div className="flex-1 overflow-y-auto thin-scroll p-3.5 sm:p-4 space-y-3 bg-background/60">
             {messages.length === 0 ? (
-              <div className="space-y-4 py-2">
+              <div className="space-y-3.5 py-1">
                 <div className="p-3.5 rounded-2xl bg-card border border-border text-xs leading-relaxed text-muted-foreground">
                   Ask anything about the <strong className="text-foreground">Constitution of India</strong>, IPC, CrPC, CPC, HMA, IEA, MVA, NIA, or Central Acts.
                 </div>
@@ -176,7 +199,7 @@ const ChatBar: React.FC = () => {
                     <button
                       key={prompt}
                       onClick={() => sendQuery(prompt)}
-                      className="w-full text-left px-3.5 py-2.5 rounded-xl bg-card hover:bg-secondary border border-border text-xs font-medium text-foreground transition"
+                      className="w-full text-left px-3.5 py-2.5 rounded-xl bg-card hover:bg-secondary active:scale-[0.99] border border-border text-xs font-medium text-foreground transition"
                     >
                       {prompt}
                     </button>
@@ -192,7 +215,7 @@ const ChatBar: React.FC = () => {
                   }`}
                 >
                   <div
-                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap ${
+                    className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words ${
                       msg.role === "user"
                         ? "bg-primary text-primary-foreground rounded-br-sm"
                         : "bg-card border border-border text-foreground rounded-bl-sm shadow-sm"
@@ -234,7 +257,7 @@ const ChatBar: React.FC = () => {
               e.preventDefault();
               sendQuery();
             }}
-            className="p-3 border-t border-border bg-card flex items-end gap-2"
+            className="p-3 border-t border-border bg-card flex items-end gap-2 safe-bottom"
           >
             <textarea
               value={query}
@@ -247,13 +270,13 @@ const ChatBar: React.FC = () => {
               }}
               rows={2}
               placeholder="Ask a legal question or paste a clause…"
-              className="flex-1 resize-none rounded-xl bg-background border border-border px-3 py-2 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="flex-1 min-w-0 resize-none rounded-xl bg-background border border-border px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
             />
             <button
               type="submit"
               disabled={loading || !query.trim()}
               aria-label="Send query"
-              className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 hover:opacity-90 disabled:opacity-40 transition"
+              className="w-11 h-11 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 hover:opacity-90 disabled:opacity-40 transition"
             >
               <Send className="w-4 h-4" />
             </button>

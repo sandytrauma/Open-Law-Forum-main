@@ -83,7 +83,8 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
   const normalized = useMemo(
     () =>
       data.map((item, idx) => {
-        const rawArt = item.article !== undefined && item.article !== null ? String(item.article) : String(idx);
+        const rawArt =
+          item.article !== undefined && item.article !== null ? String(item.article) : String(idx);
         const artNum = parseArticleNumber(item.article);
         const isPreamble = artNum === 0 || String(item.title || "").toLowerCase() === "preamble";
         return {
@@ -91,7 +92,9 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
           articleLabel: isPreamble ? "Preamble" : `Article ${rawArt}`,
           shortBadge: isPreamble ? "Preamble" : `Art. ${rawArt}`,
           artNum,
-          title: stripHtml(String(item.title || (isPreamble ? "Preamble to the Constitution" : `Article ${rawArt}`))),
+          title: stripHtml(
+            String(item.title || (isPreamble ? "Preamble to the Constitution" : `Article ${rawArt}`))
+          ),
           description: stripHtml(String(item.description || "")).replace(/\n{3,}/g, "\n\n"),
         };
       }),
@@ -115,6 +118,20 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
     setCurrentPage(1);
   }, [debouncedQuery, partId, onlyBookmarked, viewMode]);
 
+  const filtered = useMemo(() => {
+    const activeFilter = PART_FILTERS.find((p) => p.id === partId) || PART_FILTERS[0];
+    const q = debouncedQuery.trim().toLowerCase();
+    const keywords = q.split(/\s+/).filter((w) => w.length >= 2);
+
+    return normalized.filter((item) => {
+      if (!activeFilter.match(item.artNum)) return false;
+      if (onlyBookmarked && !bookmarkedIds.has(item.id)) return false;
+      if (!q) return true;
+      const haystack = `${item.articleLabel} ${item.title} ${item.description}`.toLowerCase();
+      return keywords.every((kw) => haystack.includes(kw));
+    });
+  }, [normalized, partId, debouncedQuery, onlyBookmarked, bookmarkedIds]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (activeIndex === null) return;
@@ -130,21 +147,7 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
-
-  const filtered = useMemo(() => {
-    const activeFilter = PART_FILTERS.find((p) => p.id === partId) || PART_FILTERS[0];
-    const q = debouncedQuery.trim().toLowerCase();
-    const keywords = q.split(/\s+/).filter((w) => w.length >= 2);
-
-    return normalized.filter((item) => {
-      if (!activeFilter.match(item.artNum)) return false;
-      if (onlyBookmarked && !bookmarkedIds.has(item.id)) return false;
-      if (!q) return true;
-      const haystack = `${item.articleLabel} ${item.title} ${item.description}`.toLowerCase();
-      return keywords.every((kw) => haystack.includes(kw));
-    });
-  }, [normalized, partId, debouncedQuery, onlyBookmarked, bookmarkedIds]);
+  }, [activeIndex, filtered.length]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
   const paginated = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
@@ -188,11 +191,10 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
       : "text-[15.5px] leading-7";
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-12">
-      {/* Control Toolbar */}
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 pb-24 md:pb-12">
       <div className="glass-card rounded-2xl p-3 sm:p-4 mb-6 space-y-3">
         <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-0">
             <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -213,7 +215,7 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
             )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
             <button
               onClick={() => setOnlyBookmarked((p) => !p)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition ${
@@ -251,7 +253,6 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
           </div>
         </div>
 
-        {/* Constitutional Part Pills */}
         <div className="flex items-center gap-2 justify-between flex-wrap">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5">
             {PART_FILTERS.map((part) => (
@@ -269,14 +270,14 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
             ))}
           </div>
           <p className="text-xs font-mono text-muted-foreground ml-auto">
-            {filtered.length} {filtered.length === 1 ? "article" : "articles"}
+            {filtered.length.toLocaleString("en-IN")}{" "}
+            {filtered.length === 1 ? "article" : "articles"}
           </p>
         </div>
       </div>
 
-      {/* Results */}
       {paginated.length === 0 ? (
-        <div className="glass-card rounded-2xl p-12 text-center">
+        <div className="glass-card rounded-2xl p-10 sm:p-12 text-center">
           <p className="font-serif text-lg font-bold text-foreground mb-1">
             No matching articles found
           </p>
@@ -295,7 +296,7 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
           </button>
         </div>
       ) : viewMode === "grid" ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4">
           {paginated.map((item, localIdx) => {
             const globalIdx = (currentPage - 1) * itemsPerPage + localIdx;
             const saved = bookmarkedIds.has(item.id);
@@ -303,8 +304,10 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
               <article
                 key={item.id}
                 onClick={() => setActiveIndex(globalIdx)}
-                className={`group glass-card rounded-2xl p-5 flex flex-col justify-between cursor-pointer hover:-translate-y-0.5 hover:border-amber-500/50 transition-all duration-200 ${
-                  item.artNum === 0 ? "md:col-span-2 lg:col-span-3 border-amber-500/40 bg-amber-50/40 dark:bg-amber-950/15" : ""
+                className={`group glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between cursor-pointer hover:-translate-y-0.5 hover:border-amber-500/50 transition-all duration-200 min-w-0 ${
+                  item.artNum === 0
+                    ? "sm:col-span-2 lg:col-span-3 2xl:col-span-4 border-amber-500/40 bg-amber-50/40 dark:bg-amber-950/15"
+                    : ""
                 }`}
               >
                 <div>
@@ -349,7 +352,9 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
                   />
                   <p
                     className={`text-xs sm:text-[13px] leading-relaxed text-muted-foreground ${
-                      item.artNum === 0 ? "text-foreground/85 italic font-serif text-sm sm:text-base" : "line-clamp-4"
+                      item.artNum === 0
+                        ? "text-foreground/85 italic font-serif text-sm sm:text-base"
+                        : "line-clamp-4"
                     }`}
                     dangerouslySetInnerHTML={{
                       __html: highlightSafe(item.description, debouncedQuery),
@@ -373,9 +378,9 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
               <div
                 key={item.id}
                 onClick={() => setActiveIndex(globalIdx)}
-                className="px-4 py-3.5 flex items-center gap-4 hover:bg-secondary/60 cursor-pointer transition"
+                className="px-3.5 sm:px-4 py-3.5 flex items-center gap-3 sm:gap-4 hover:bg-secondary/60 cursor-pointer transition"
               >
-                <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400 w-20 shrink-0">
+                <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400 w-16 sm:w-20 shrink-0">
                   {item.shortBadge}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -409,7 +414,7 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
           {paginated.map((item) => {
             const saved = bookmarkedIds.has(item.id);
             return (
-              <article key={item.id} className="glass-card rounded-2xl p-6 sm:p-8">
+              <article key={item.id} className="glass-card rounded-2xl p-5 sm:p-8">
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="font-mono text-xs font-bold px-3 py-1 rounded-full bg-emerald-600/10 text-emerald-700 dark:text-emerald-400">
                     {item.articleLabel}
@@ -434,13 +439,13 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
                   </div>
                 </div>
                 <h3
-                  className="font-serif text-xl font-bold text-foreground mb-3"
+                  className="font-serif text-lg sm:text-xl font-bold text-foreground mb-3"
                   dangerouslySetInnerHTML={{
                     __html: highlightSafe(item.title, debouncedQuery),
                   }}
                 />
                 <div
-                  className="text-[15px] leading-7 text-foreground/90 whitespace-pre-wrap"
+                  className="text-[14.5px] sm:text-[15.5px] leading-7 text-foreground/90 whitespace-pre-wrap break-words"
                   dangerouslySetInnerHTML={{
                     __html: highlightSafe(item.description, debouncedQuery),
                   }}
@@ -451,21 +456,20 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
         </div>
       )}
 
-      {/* Pagination */}
       {totalPages > 1 && (
-        <div className="mt-8 flex items-center justify-center gap-3">
+        <div className="mt-8 flex items-center justify-center gap-2 sm:gap-3">
           <button
             onClick={() => {
               setCurrentPage((p) => Math.max(1, p - 1));
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
             disabled={currentPage === 1}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card border border-border text-sm font-medium text-foreground hover:bg-secondary disabled:opacity-40 transition"
+            className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-card border border-border text-xs sm:text-sm font-medium text-foreground hover:bg-secondary disabled:opacity-40 transition"
           >
             <ChevronLeft className="w-4 h-4" /> Previous
           </button>
           <span className="font-mono text-xs text-muted-foreground px-2">
-            Page {currentPage} / {totalPages}
+            {currentPage} / {totalPages}
           </span>
           <button
             onClick={() => {
@@ -473,14 +477,13 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
             disabled={currentPage === totalPages}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card border border-border text-sm font-medium text-foreground hover:bg-secondary disabled:opacity-40 transition"
+            className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-card border border-border text-xs sm:text-sm font-medium text-foreground hover:bg-secondary disabled:opacity-40 transition"
           >
             Next <ChevronRight className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Full-Text Reader Modal */}
       {activeItem && activeIndex !== null && (
         <div
           className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -488,13 +491,13 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-3xl max-h-[90vh] bg-card border border-border rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up"
+            className="w-full sm:max-w-3xl max-h-[90dvh] bg-card border border-border rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up"
           >
-            <div className="px-5 sm:px-7 py-4 border-b border-border flex items-center justify-between gap-3">
+            <div className="px-4 sm:px-7 py-4 border-b border-border flex items-center justify-between gap-2">
               <span className="font-mono text-xs font-bold px-3 py-1 rounded-full bg-primary text-primary-foreground">
                 {activeItem.articleLabel}
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 <div className="hidden sm:inline-flex items-center rounded-full bg-secondary p-0.5 text-[11px] font-mono">
                   {(["sm", "base", "lg"] as FontScale[]).map((sz) => (
                     <button
@@ -544,20 +547,20 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
                 Constitution of India
               </p>
               <h2
-                className="font-serif text-2xl sm:text-3xl font-bold text-foreground leading-tight mb-5"
+                className="font-serif text-xl sm:text-3xl font-bold text-foreground leading-tight mb-5"
                 dangerouslySetInnerHTML={{
                   __html: highlightSafe(activeItem.title, debouncedQuery),
                 }}
               />
               <div
-                className={`${fontSizeClass} text-foreground/90 whitespace-pre-wrap`}
+                className={`${fontSizeClass} text-foreground/90 whitespace-pre-wrap break-words`}
                 dangerouslySetInnerHTML={{
                   __html: highlightSafe(activeItem.description, debouncedQuery),
                 }}
               />
             </div>
 
-            <div className="px-5 sm:px-7 py-3.5 border-t border-border bg-muted/40 flex items-center justify-between gap-2">
+            <div className="px-4 sm:px-7 py-3.5 border-t border-border bg-muted/40 flex items-center justify-between gap-2 safe-bottom">
               <button
                 onClick={() => setActiveIndex((i) => (i !== null && i > 0 ? i - 1 : i))}
                 disabled={activeIndex === 0}
@@ -566,7 +569,7 @@ const ConstitutionContent: React.FC<ConstitutionContentProps> = ({ data }) => {
                 <ArrowLeft className="w-3.5 h-3.5" /> Previous
               </button>
               <span className="font-mono text-[11px] text-muted-foreground">
-                {activeIndex + 1} of {filtered.length}
+                {activeIndex + 1} / {filtered.length}
               </span>
               <button
                 onClick={() =>

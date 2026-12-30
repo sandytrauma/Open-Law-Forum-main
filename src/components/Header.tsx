@@ -40,7 +40,9 @@ const Header: React.FC = () => {
     setBookmarkCount(getBookmarks().length);
     const onUpdate = (e: Event) => {
       const custom = e as CustomEvent<unknown[]>;
-      setBookmarkCount(Array.isArray(custom.detail) ? custom.detail.length : getBookmarks().length);
+      setBookmarkCount(
+        Array.isArray(custom.detail) ? custom.detail.length : getBookmarks().length
+      );
     };
     window.addEventListener(BOOKMARKS_EVENT, onUpdate);
     return () => window.removeEventListener(BOOKMARKS_EVENT, onUpdate);
@@ -89,17 +91,16 @@ const Header: React.FC = () => {
         className={`sticky top-0 z-40 transition-all duration-200 ${
           scrolled
             ? "glass-surface shadow-sm"
-            : "bg-background/80 backdrop-blur-md border-b border-border/60"
+            : "bg-background/85 backdrop-blur-md border-b border-border/60"
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          {/* Brand */}
-          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <span className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform shrink-0">
               <Scale className="w-5 h-5" />
             </span>
-            <div className="leading-none">
-              <span className="font-serif font-bold text-base sm:text-lg tracking-tight text-foreground block">
+            <div className="leading-none min-w-0">
+              <span className="font-serif font-bold text-sm sm:text-base lg:text-lg tracking-tight text-foreground block truncate">
                 Open Law Forum
               </span>
               <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground hidden sm:block">
@@ -108,41 +109,43 @@ const Header: React.FC = () => {
             </div>
           </Link>
 
-          {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-1">
-            {[homeLink, constitutionLink, Central_ActsLink, DocAnalyzerLink, forumLink].map((item) => (
-              <Link
-                key={item.path}
-                href={item.path}
-                className={`px-3 py-1.5 rounded-full text-sm font-medium transition ${
-                  isActive(item.path)
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-foreground/80 hover:text-foreground hover:bg-secondary"
-                }`}
-              >
-                {item.name}
-              </Link>
-            ))}
+          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0">
+            {[homeLink, constitutionLink, Central_ActsLink, DocAnalyzerLink, forumLink].map(
+              (item) => (
+                <Link
+                  key={item.path}
+                  href={item.path}
+                  className={`px-2.5 xl:px-3 py-1.5 rounded-full text-[13px] xl:text-sm font-medium whitespace-nowrap transition ${
+                    isActive(item.path)
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-foreground/80 hover:text-foreground hover:bg-secondary"
+                  }`}
+                >
+                  {item.shortName || item.name}
+                </Link>
+              )
+            )}
 
-            {/* Major Codes Mega Menu */}
             <div className="relative" ref={dropdownRef}>
               <button
                 onClick={() => setDropdownOpen((p) => !p)}
-                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-medium transition ${
+                className={`inline-flex items-center gap-1 px-2.5 xl:px-3 py-1.5 rounded-full text-[13px] xl:text-sm font-medium whitespace-nowrap transition ${
                   isAnySectionActive
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-foreground/80 hover:text-foreground hover:bg-secondary"
                 }`}
                 aria-expanded={dropdownOpen}
               >
-                Codes &amp; Acts
+                Codes
                 <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform ${dropdownOpen ? "rotate-180" : ""}`}
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    dropdownOpen ? "rotate-180" : ""
+                  }`}
                 />
               </button>
 
               {dropdownOpen && (
-                <div className="absolute right-0 mt-2.5 w-[440px] glass-card rounded-2xl p-3 shadow-2xl grid grid-cols-2 gap-1.5 animate-fade-up">
+                <div className="absolute right-0 mt-2.5 w-[420px] xl:w-[460px] glass-card rounded-2xl p-3 shadow-2xl grid grid-cols-2 gap-1.5 animate-fade-up">
                   {sectionSublinks.map((sub) => (
                     <Link
                       key={sub.path}
@@ -171,15 +174,14 @@ const Header: React.FC = () => {
             </div>
           </nav>
 
-          {/* Right Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               onClick={() => setPaletteOpen(true)}
               className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/80 hover:bg-secondary text-muted-foreground text-xs font-medium border border-border transition"
               aria-label="Quick search"
             >
               <Search className="w-3.5 h-3.5" />
-              <span>Quick jump</span>
+              <span className="hidden xl:inline">Quick jump</span>
               <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-background border border-border">
                 ⌘K
               </kbd>
@@ -228,10 +230,9 @@ const Header: React.FC = () => {
           </div>
         </div>
 
-        {/* Mobile Slide-Down Drawer */}
         {mobileOpen && (
-          <div className="lg:hidden border-t border-border bg-background/95 backdrop-blur-xl px-4 py-4 space-y-4 max-h-[80vh] overflow-y-auto animate-fade-up">
-            <div className="grid grid-cols-2 gap-2">
+          <div className="lg:hidden border-t border-border bg-background/95 backdrop-blur-xl px-4 py-4 space-y-4 max-h-[calc(100dvh-4rem)] overflow-y-auto thin-scroll animate-fade-up safe-bottom">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {[homeLink, constitutionLink, Central_ActsLink, DocAnalyzerLink, forumLink, savedLink].map(
                 (item) => (
                   <Link
@@ -253,7 +254,7 @@ const Header: React.FC = () => {
               <p className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-2 px-1">
                 Major Codes &amp; Acts
               </p>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {sectionSublinks.map((sub) => (
                   <Link
                     key={sub.path}

@@ -31,6 +31,9 @@ export const metadata: Metadata = {
   description:
     "Modern offline-ready portal for the Constitution of India, 858 Central Acts, IPC, CrPC, CPC, IEA, HMA, MVA, NIA, and AI-powered legal document analysis.",
   manifest: "/manifest.json",
+  other: {
+    "mobile-web-app-capable": "yes",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -41,6 +44,7 @@ export const metadata: Metadata = {
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
+    shortcut: "/icons/icon-192.png",
     apple: "/icons/apple-touch-icon.png",
   },
 };
@@ -66,7 +70,10 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} ${playfair.variable} ${jetbrains.variable}`}
     >
-      <body className="font-sans min-h-screen flex flex-col bg-background text-foreground">
+      <body
+        suppressHydrationWarning
+        className="font-sans min-h-[100dvh] flex flex-col bg-background text-foreground"
+      >
         <ThemeProvider>
           <Header />
           <main className="flex-1">{children}</main>

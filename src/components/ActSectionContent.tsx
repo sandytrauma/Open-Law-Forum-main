@@ -50,7 +50,9 @@ const normalizeSection = (item: ActSection, idx: number) => {
       ? String(item.section).trim()
       : String(idx + 1);
   const title = stripHtml(String(item.title || item.section_title || `Section ${sectionLabel}`));
-  const description = stripHtml(String(item.description || item.section_desc || item.content || "No description available."));
+  const description = stripHtml(
+    String(item.description || item.section_desc || item.content || "No description available.")
+  );
   const chapter =
     item.chapter !== undefined && item.chapter !== null && String(item.chapter).trim() !== ""
       ? String(item.chapter).trim()
@@ -116,6 +118,19 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
     setCurrentPage(1);
   }, [debouncedQuery, selectedChapter, onlyBookmarked, viewMode]);
 
+  const filtered = useMemo(() => {
+    const q = debouncedQuery.trim().toLowerCase();
+    const keywords = q.split(/\s+/).filter((w) => w.length >= 2);
+
+    return normalized.filter((item) => {
+      if (selectedChapter !== "all" && item.chapter !== selectedChapter) return false;
+      if (onlyBookmarked && !bookmarkedIds.has(item.id)) return false;
+      if (!q) return true;
+      const haystack = `${item.sectionLabel} ${item.title} ${item.description}`.toLowerCase();
+      return keywords.every((kw) => haystack.includes(kw));
+    });
+  }, [normalized, debouncedQuery, selectedChapter, onlyBookmarked, bookmarkedIds]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (activeIndex === null) return;
@@ -131,20 +146,7 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
-
-  const filtered = useMemo(() => {
-    const q = debouncedQuery.trim().toLowerCase();
-    const keywords = q.split(/\s+/).filter((w) => w.length >= 2);
-
-    return normalized.filter((item) => {
-      if (selectedChapter !== "all" && item.chapter !== selectedChapter) return false;
-      if (onlyBookmarked && !bookmarkedIds.has(item.id)) return false;
-      if (!q) return true;
-      const haystack = `${item.sectionLabel} ${item.title} ${item.description}`.toLowerCase();
-      return keywords.every((kw) => haystack.includes(kw));
-    });
-  }, [normalized, debouncedQuery, selectedChapter, onlyBookmarked, bookmarkedIds]);
+  }, [activeIndex, filtered.length]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
   const paginated = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
@@ -188,11 +190,10 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
       : "text-[15.5px] leading-7";
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-12">
-      {/* Control Toolbar */}
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 pb-24 md:pb-12">
       <div className="glass-card rounded-2xl p-3 sm:p-4 mb-6 space-y-3">
         <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-0">
             <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -213,7 +214,7 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
             <button
               onClick={() => setOnlyBookmarked((p) => !p)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition ${
@@ -251,7 +252,6 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
           </div>
         </div>
 
-        {/* Chapter Filter Pills & Result Count */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           {chapters.length > 0 ? (
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5">
@@ -284,14 +284,14 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
           )}
 
           <p className="text-xs font-mono text-muted-foreground ml-auto">
-            {filtered.length.toLocaleString()} {filtered.length === 1 ? "section" : "sections"}
+            {filtered.length.toLocaleString("en-IN")}{" "}
+            {filtered.length === 1 ? "section" : "sections"}
           </p>
         </div>
       </div>
 
-      {/* Results Container */}
       {paginated.length === 0 ? (
-        <div className="glass-card rounded-2xl p-12 text-center">
+        <div className="glass-card rounded-2xl p-10 sm:p-12 text-center">
           <p className="font-serif text-lg font-bold text-foreground mb-1">
             No matching sections found
           </p>
@@ -310,7 +310,7 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
           </button>
         </div>
       ) : viewMode === "grid" ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4">
           {paginated.map((item, localIdx) => {
             const globalIdx = (currentPage - 1) * itemsPerPage + localIdx;
             const saved = bookmarkedIds.has(item.id);
@@ -318,7 +318,7 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
               <article
                 key={item.id}
                 onClick={() => setActiveIndex(globalIdx)}
-                className="group glass-card rounded-2xl p-5 flex flex-col justify-between cursor-pointer hover:-translate-y-0.5 hover:border-primary/40 transition-all duration-200"
+                className="group glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between cursor-pointer hover:-translate-y-0.5 hover:border-primary/40 transition-all duration-200 min-w-0"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-3">
@@ -385,9 +385,9 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
               <div
                 key={item.id}
                 onClick={() => setActiveIndex(globalIdx)}
-                className="px-4 py-3.5 flex items-center gap-4 hover:bg-secondary/60 cursor-pointer transition"
+                className="px-3.5 sm:px-4 py-3.5 flex items-center gap-3 sm:gap-4 hover:bg-secondary/60 cursor-pointer transition"
               >
-                <span className="font-mono text-xs font-bold text-primary w-16 shrink-0">
+                <span className="font-mono text-xs font-bold text-primary w-14 sm:w-16 shrink-0">
                   § {item.sectionLabel}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -422,7 +422,7 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
           {paginated.map((item) => {
             const saved = bookmarkedIds.has(item.id);
             return (
-              <article key={item.id} className="glass-card rounded-2xl p-6 sm:p-8">
+              <article key={item.id} className="glass-card rounded-2xl p-5 sm:p-8">
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="font-mono text-xs font-bold px-3 py-1 rounded-full bg-primary/10 text-primary">
                     {actCode} • Section {item.sectionLabel}
@@ -448,13 +448,13 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
                   </div>
                 </div>
                 <h3
-                  className="font-serif text-xl font-bold text-foreground mb-3"
+                  className="font-serif text-lg sm:text-xl font-bold text-foreground mb-3"
                   dangerouslySetInnerHTML={{
                     __html: highlightSafe(item.title, debouncedQuery),
                   }}
                 />
                 <div
-                  className="text-[15px] leading-7 text-foreground/90 whitespace-pre-wrap"
+                  className="text-[14.5px] sm:text-[15.5px] leading-7 text-foreground/90 whitespace-pre-wrap break-words"
                   dangerouslySetInnerHTML={{
                     __html: highlightSafe(item.description, debouncedQuery),
                   }}
@@ -465,21 +465,20 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
         </div>
       )}
 
-      {/* Pagination */}
       {totalPages > 1 && (
-        <div className="mt-8 flex items-center justify-center gap-3">
+        <div className="mt-8 flex items-center justify-center gap-2 sm:gap-3">
           <button
             onClick={() => {
               setCurrentPage((p) => Math.max(1, p - 1));
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
             disabled={currentPage === 1}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card border border-border text-sm font-medium text-foreground hover:bg-secondary disabled:opacity-40 transition"
+            className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-card border border-border text-xs sm:text-sm font-medium text-foreground hover:bg-secondary disabled:opacity-40 transition"
           >
             <ChevronLeft className="w-4 h-4" /> Previous
           </button>
           <span className="font-mono text-xs text-muted-foreground px-2">
-            Page {currentPage} / {totalPages}
+            {currentPage} / {totalPages}
           </span>
           <button
             onClick={() => {
@@ -487,14 +486,13 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
             disabled={currentPage === totalPages}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card border border-border text-sm font-medium text-foreground hover:bg-secondary disabled:opacity-40 transition"
+            className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-card border border-border text-xs sm:text-sm font-medium text-foreground hover:bg-secondary disabled:opacity-40 transition"
           >
             Next <ChevronRight className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Full-Text Reader Drawer / Modal */}
       {activeItem && activeIndex !== null && (
         <div
           className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -502,22 +500,21 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-3xl max-h-[90vh] bg-card border border-border rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up"
+            className="w-full sm:max-w-3xl max-h-[90dvh] bg-card border border-border rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up"
           >
-            {/* Reader Header */}
-            <div className="px-5 sm:px-7 py-4 border-b border-border flex items-center justify-between gap-3">
+            <div className="px-4 sm:px-7 py-4 border-b border-border flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-primary text-primary-foreground">
                   {actCode} § {activeItem.sectionLabel}
                 </span>
                 {activeItem.chapter && (
                   <span className="font-mono text-xs px-2.5 py-1 rounded-full bg-secondary text-secondary-foreground">
-                    Chapter {activeItem.chapter}
+                    Ch. {activeItem.chapter}
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 <div className="hidden sm:inline-flex items-center rounded-full bg-secondary p-0.5 text-[11px] font-mono">
                   {(["sm", "base", "lg"] as FontScale[]).map((sz) => (
                     <button
@@ -565,27 +562,25 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
               </div>
             </div>
 
-            {/* Reader Body */}
             <div className="p-5 sm:p-8 overflow-y-auto thin-scroll flex-1">
               <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-2">
                 {actTitle}
               </p>
               <h2
-                className="font-serif text-2xl sm:text-3xl font-bold text-foreground leading-tight mb-5"
+                className="font-serif text-xl sm:text-3xl font-bold text-foreground leading-tight mb-5"
                 dangerouslySetInnerHTML={{
                   __html: highlightSafe(activeItem.title, debouncedQuery),
                 }}
               />
               <div
-                className={`${fontSizeClass} text-foreground/90 whitespace-pre-wrap`}
+                className={`${fontSizeClass} text-foreground/90 whitespace-pre-wrap break-words`}
                 dangerouslySetInnerHTML={{
                   __html: highlightSafe(activeItem.description, debouncedQuery),
                 }}
               />
             </div>
 
-            {/* Reader Footer Nav */}
-            <div className="px-5 sm:px-7 py-3.5 border-t border-border bg-muted/40 flex items-center justify-between gap-2">
+            <div className="px-4 sm:px-7 py-3.5 border-t border-border bg-muted/40 flex items-center justify-between gap-2 safe-bottom">
               <button
                 onClick={() => setActiveIndex((i) => (i !== null && i > 0 ? i - 1 : i))}
                 disabled={activeIndex === 0}
@@ -594,7 +589,7 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
                 <ArrowLeft className="w-3.5 h-3.5" /> Previous
               </button>
               <span className="font-mono text-[11px] text-muted-foreground">
-                {activeIndex + 1} of {filtered.length}
+                {activeIndex + 1} / {filtered.length}
               </span>
               <button
                 onClick={() =>
@@ -612,7 +607,6 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
         </div>
       )}
 
-      {/* Toast Notification */}
       {toast && (
         <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-[110] px-4 py-2 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-xl flex items-center gap-2 animate-fade-up">
           <Check className="w-3.5 h-3.5 text-emerald-400 dark:text-emerald-600" />
@@ -620,7 +614,6 @@ const ActSectionContent: React.FC<ActSectionContentProps> = ({
         </div>
       )}
 
-      {/* Scroll to Top */}
       {showScrollTop && (
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
